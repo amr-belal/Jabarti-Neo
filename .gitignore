@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated data / artifacts (rebuild with 01_clean_corpus.py / 02_build_tokenizer.py)
+scripts/ch03-build-tokenizer/output/*.parquet
