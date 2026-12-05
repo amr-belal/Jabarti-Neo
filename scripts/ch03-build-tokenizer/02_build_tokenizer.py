@@ -1,5 +1,5 @@
-"""
-02 — Build the Bilingual BPE Tokenizer  (Arabic + English)
+﻿"""
+02 â€” Build the Bilingual BPE Tokenizer  (Arabic + English)
 ==========================================================
 """
 
@@ -48,7 +48,7 @@ def build_tokenizer():
     tokenizer.normalizer = build_normalizer()  # shared normalization (Type B)
     
     # pre_tokenizer splits text into words/subwords (Type A)
-    tokenizer.pre_tokenizer = pre_tokenizers.Metaspace(prepend_schema="always") # _word -> _subword 
+    tokenizer.pre_tokenizer = pre_tokenizers.Metaspace(prepend_scheme="always") # _word -> _subword 
     
     return tokenizer
 
@@ -105,8 +105,8 @@ def main():
     
     print("SANITY CHECK: encode / decode bilingual examples")
     examples = [
-        "جُمْهُورِيَّةُ مِصْرَ الْعَرَبِيَّة عاصمتها القاهرة",
-        "أحمد إبراهيم آدم وُلد في مصر",
+        "ط¬ظڈظ…ظ’ظ‡ظڈظˆط±ظگظٹظژظ‘ط©ظڈ ظ…ظگطµظ’ط±ظژ ط§ظ„ظ’ط¹ظژط±ظژط¨ظگظٹظژظ‘ط© ط¹ط§طµظ…طھظ‡ط§ ط§ظ„ظ‚ط§ظ‡ط±ط©",
+        "ط£ط­ظ…ط¯ ط¥ط¨ط±ط§ظ‡ظٹظ… ط¢ط¯ظ… ظˆظڈظ„ط¯ ظپظٹ ظ…طµط±",
         "The United States and the United Nations signed the agreement",
         "machine learning models require large amounts of training data",
     ]
