@@ -13,8 +13,13 @@ from pathlib import Path
 from huggingface_hub import hf_hub_download
 import pandas as pd
 
-from cleaning import clean_dataframe
+from cleaning import (
+    clean_dataframe,
+    build_normalizer,
+    prepare_document,
+)
 
+normalizer = build_normalizer()
 
 REPO = "bakrianoo/jabarti-llm-dataset"
 
@@ -38,6 +43,22 @@ TRAIN_SPLITS = {"phase1_train", "phase2_train"}
 EVAL_SPLITS = {"phase1_eval", "phase2_eval", "ft_eval"}
 
 OUT_DIR = Path(__file__).parent / "output"
+
+
+def demo_normalizer():
+    
+    print("demo: Type B normalization")
+    samples = [
+        "جُمْهُورِيَّةُ مِصْرَ الْعَرَبِيَّة",      # heavy diacritics
+        "أحمد إبراهيم آدم علىّ",                   # alef + ya variants
+        "The   United    States",                 # extra spaces
+    ]
+    
+    for s in samples:
+        print(f"  before: {s}")
+        print(f"  after : {normalize_text(s)}")
+        print("=" * 40)
+
 
 
 def download_and_filter():
@@ -101,6 +122,9 @@ def clear_phase(phase, input_path, output_path):
     cleaned_df.to_parquet(output_path, index=False)
     
 def main():
+    
+    demo_normalizer()
+    
     download_and_filter()
     
     for name in TRAIN_SPLITS :

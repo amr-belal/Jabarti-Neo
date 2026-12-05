@@ -32,6 +32,42 @@ The golden rule this split protects:
 
 import re
 from tokenizers import Regex
+from tokenizers.normalizers import NFC , Replace, Sequence
+
+# ============================================================
+# TYPE B — lightweight, embeddable normalization
+# ============================================================
+# We build the normalization as tokenizer components so the *exact same*
+# transformation can be (a) embedded in the tokenizer and (b) reused as a
+# plain Python function. There is only one definition, so they cannot drift.
+#
+# Arabic normalization decisions (each is a real trade-off):
+#   • remove tashkeel (diacritics) + tatweel  → collapses spelling variants
+#   • unify alef  أ إ آ → ا                    → fewer variants, small quality cost
+#   • alef maqsura ى → ي                       → common, consistent
+#   • we deliberately KEEP ta-marbuta (ة)      → dropping it would stop the model
+#                                                from ever generating ة (bad output)
+
+
+def build_normalizer():
+    
+    return Sequence([
+        NFC(), # normalize to Unicode NFC form (canonical)
+        Replace(Regex( r"[\u064B-\u0652\u0640]"), "" ),  # remove tashkeel + tatweel
+        Replace("أ", "ا"),
+        Replace("إ", "ا"),
+        Replace("آ", "ا"),
+        Replace("ى", "ي"),   
+        Replace(Regex(r"[ \t]+"), " "),  # collapse spaces/tabs (keep newlines)
+    ])
+
+_NORMALIZER = build_normalizer()
+
+def normalize_text(text):
+    """Run the shared tokenizer normalization on a string."""
+    return _NORMALIZER.normalize_str(text)
+
+
 # --- Lexicon 1: leftover citation templates to delete in place ---------------
 # In the raw Arabic dump, {{استشهاد ويب}} templates were stripped imperfectly,
 # leaving the bare template *name* glued to the text (e.g. «...لبناناستشهاد ويب»).
