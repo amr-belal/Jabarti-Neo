@@ -26,7 +26,7 @@ class InputEmbeddings(nn.Module):
         )
         
         
-    def forward(self, token_ids: torch.Tensor , position_offset:int) -> torch.Tensor:
+    def forward(self, token_ids: torch.Tensor , position_offset:int = 0) -> torch.Tensor:
         _ , seq_len = token_ids.shape
         if position_offset + seq_len > self.max_seq_len:
             raise ValueError(f"Position offset {position_offset} + sequence length {seq_len} exceeds maximum {self.max_seq_len}")
