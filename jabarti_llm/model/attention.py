@@ -56,11 +56,11 @@ class MultiHeadAttention(nn.Module):
         self.n_heads = config.n_heads 
         self.d_k = config.d_k 
         
-        W_q = nn.Linear(config.d_model , config.d_model , bias=False)
-        W_k = nn.Linear(config.d_model , config.d_model , bias=False)
-        W_v = nn.Linear(config.d_model , config.d_model , bias=False)
+        self.W_q = nn.Linear(config.d_model , config.d_model , bias=False)
+        self.W_k = nn.Linear(config.d_model , config.d_model , bias=False)
+        self.W_v = nn.Linear(config.d_model , config.d_model , bias=False)
         
-        W_o = nn.Linear(config.d_model , config.d_model)
+        self.W_o = nn.Linear(config.d_model , config.d_model)
         
         
         mask = torch.tril(

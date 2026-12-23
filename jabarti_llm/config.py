@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 class ModelConfig:
     
     vocab_size: int = 32000
-    d_model: int = 786  # embedding dimension width]
+    d_model: int = 768  # embedding dimension width]
     dropout: float = 0.1
     max_seq_len: int = 1024
     
