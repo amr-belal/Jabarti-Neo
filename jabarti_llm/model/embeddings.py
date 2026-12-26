@@ -21,9 +21,9 @@ class InputEmbeddings(nn.Module):
             config.vocab_size  , config.d_model
         )
         
-        self.position_embeddings = nn.Embedding(  # we will cover positionsal emdeddings updates soon 
-            config.max_seq_len , config.d_model
-        )
+        # self.position_embeddings = nn.Embedding(  # we will cover positionsal emdeddings updates soon 
+        #     config.max_seq_len , config.d_model
+        # )  # we applied ALiBi so we donot need it anymore 
         
         
     def forward(self, token_ids: torch.Tensor , position_offset:int = 0) -> torch.Tensor:
@@ -34,6 +34,6 @@ class InputEmbeddings(nn.Module):
             position_offset, position_offset + seq_len, device=token_ids.device
         )
         tokens = self.token_embeddings(token_ids)
-        pos = self.position_embeddings(positions)
+        # pos = self.position_embeddings(positions)
         
-        return self.dropout(tokens + pos)
+        return self.dropout(tokens )  #+ pos)

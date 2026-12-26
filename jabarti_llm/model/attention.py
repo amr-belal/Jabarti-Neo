@@ -53,7 +53,13 @@ class MultiHeadAttention(nn.Module):
     def __init__(self, config):
         super().__init__()
         
+        pos = torch.arange(config.max_seq_len)   # ALiBI
+        
+        
         self.n_heads = config.n_heads 
+        
+        m_heads = torch.arange(1,self.n_heads+1)  # ALiBI
+        
         self.d_k = config.d_k 
         
         self.W_q = nn.Linear(config.d_model , config.d_model , bias=False)
@@ -63,6 +69,13 @@ class MultiHeadAttention(nn.Module):
         self.W_o = nn.Linear(config.d_model , config.d_model)
         
         
+        distance = pos[: , None] - pos[None , :]  # : means take all numbers as it is // None in pt means add new dim shape with 1 // if the pos = (4, ) it will be (4,1) this will be suitable for broadcasting in pytorch
+        self.register_buffer("distance",distance,persistent=False) #  pos[: , None] for rows , // pos[None , :] for cols   # ALiBI
+        
+        slopes = 2**(-8*m_heads / self.n_heads).float()
+        self.register_buffer("slopes", slopes, persistent=False)
+        
+                
         mask = torch.tril(
             torch.ones(config.max_seq_len , config.max_seq_len , dtype = torch.bool )
         )
@@ -79,8 +92,14 @@ class MultiHeadAttention(nn.Module):
         
         scores = q @ k.transpose(-2, -1)
         scores = scores / self.d_k**0.5
-
-        scores = scores.masked_fill(~self.mask, float("-inf"))
+        
+        # make all shapes equal by broacasting idea
+        penalty= self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len]  # (1, n_heads, T, T)
+        scores = scores - penalty # (B, n_heads, T, T)
+                         #self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len] ==>slopes:     (1, 12, 1, 1)
+                                                                                                   #==>distance:          (T, T)
+                                                                                                   #==>result :    (1, 12, T, T)
+        scores = scores.masked_fill(~self.mask[:seq_len, :seq_len], float("-inf"))
         
         weights = F.softmax(scores, dim=-1)
         out = weights @ v
