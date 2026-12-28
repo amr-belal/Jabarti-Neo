@@ -53,35 +53,73 @@ class MultiHeadAttention(nn.Module):
     def __init__(self, config):
         super().__init__()
         
-        pos = torch.arange(config.max_seq_len)   # ALiBI
-        
-        
-        self.n_heads = config.n_heads 
-        
-        m_heads = torch.arange(1,self.n_heads+1)  # ALiBI
         
         self.d_k = config.d_k 
-        
+                
         self.W_q = nn.Linear(config.d_model , config.d_model , bias=False)
         self.W_k = nn.Linear(config.d_model , config.d_model , bias=False)
         self.W_v = nn.Linear(config.d_model , config.d_model , bias=False)
         
         self.W_o = nn.Linear(config.d_model , config.d_model)
         
+        self.n_heads = config.n_heads 
         
-        distance = pos[: , None] - pos[None , :]  # : means take all numbers as it is // None in pt means add new dim shape with 1 // if the pos = (4, ) it will be (4,1) this will be suitable for broadcasting in pytorch
-        self.register_buffer("distance",distance,persistent=False) #  pos[: , None] for rows , // pos[None , :] for cols   # ALiBI
+        # =========ALiBi==========
+        #pos = torch.arange(config.max_seq_len)   # ALiBI
         
-        slopes = 2**(-8*m_heads / self.n_heads).float()
-        self.register_buffer("slopes", slopes, persistent=False)
         
+        
+        # =========ALiBi==========
+        #m_heads = torch.arange(1,self.n_heads+1)  # ALiBI
+        
+        
+        
+        # # =========ALiBi==========
+        # distance = pos[: , None] - pos[None , :]  # : means take all numbers as it is // None in pt means add new dim shape with 1 // if the pos = (4, ) it will be (4,1) this will be suitable for broadcasting in pytorch
+        # self.register_buffer("distance",distance,persistent=False) #  pos[: , None] for rows , // pos[None , :] for cols   # ALiBI
+        
+        # slopes = 2**(-8*m_heads / self.n_heads).float()
+        # self.register_buffer("slopes", slopes, persistent=False)
+        # #==========================
+      
+      
+        #=========RoPE===========
+        # positions for 0 to 1023 and for 32 vector (32 pairs for the tokens) ==> what is the rotation by every vector ==> angle = pos x speed of the vetor's rotation 
+        pos = torch.arange(config.max_seq_len).float()
+        
+        # speed f eac vetor 
+        i = torch.arange(0, self.d_k, 2).float()   # [0, 2, 4, ..., 62]
+        inv_freq = 1.0 /(10000**(i/self.d_k))      # (32,)
+        
+        
+        angles = pos[:, None]*inv_freq[None , :]   # (1024, 1) × (1, 32) → (1024, 32)
+        
+        cos_angles = angles.cos()
+        sin_angles = angles.sin()
+        
+        self.register_buffer("angles", angles , persistent=False)
+        
+        self.register_buffer("cos_angles", cos_angles , persistent=False)
+        self.register_buffer("sin_angles", sin_angles , persistent=False)
+        
+        
+        # output :
+       # torch.Size([1024, 32])
+       # tensor([[0.000, 0.000, 0.000],   row=> token , col=> vector num , every value in the row declares how the vector rotates 0 mean zero rotation for this vector
+       #         [1.000, 0.750, 0.562],
+       #         [2.000, 1.500, 1.125]])
                 
+        
+        
+        
         mask = torch.tril(
             torch.ones(config.max_seq_len , config.max_seq_len , dtype = torch.bool )
         )
         
         self.register_buffer("mask",mask ,persistent=False )
-        
+    
+    def apply_rope(self,x,seq_len):
+        pass
         
     def forward(self , x ):
         batch_size , seq_len , d_model = x.shape 
@@ -93,12 +131,16 @@ class MultiHeadAttention(nn.Module):
         scores = q @ k.transpose(-2, -1)
         scores = scores / self.d_k**0.5
         
-        # make all shapes equal by broacasting idea
-        penalty= self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len]  # (1, n_heads, T, T)
-        scores = scores - penalty # (B, n_heads, T, T)
-                         #self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len] ==>slopes:     (1, 12, 1, 1)
-                                                                                                   #==>distance:          (T, T)
-                                                                                                   #==>result :    (1, 12, T, T)
+        # # =========ALiBi==========
+        # # make all shapes equal by broacasting idea
+        # penalty= self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len]  # (1, n_heads, T, T)
+        # scores = scores - penalty # (B, n_heads, T, T)
+        #                  #self.slopes.view(1,self.n_heads,1,1) * self.distance[:seq_len , :seq_len] ==>slopes:     (1, 12, 1, 1)
+        #                                                                                            #==>distance:          (T, T)
+        #                                                                                            #==>result :    (1, 12, T, T)
+        # #==========================
+        
+        
         scores = scores.masked_fill(~self.mask[:seq_len, :seq_len], float("-inf"))
         
         weights = F.softmax(scores, dim=-1)
