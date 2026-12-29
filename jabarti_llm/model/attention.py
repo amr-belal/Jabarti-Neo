@@ -119,7 +119,17 @@ class MultiHeadAttention(nn.Module):
         self.register_buffer("mask",mask ,persistent=False )
     
     def apply_rope(self,x,seq_len):
-        pass
+        # q =>shape=(batch,heads,max_tok,d_k)  => let's assume d_k =4 then they are two pairs (two vectors: vecotr 0 and vector 1)
+        x1 = x[... , 0::2]
+        x2 = x[... , 1::2]
+        
+        cos = self.cos_angles[:seq_len]
+        sin = self.sin_angles[:seq_len]
+        
+        x_new = x1 * cos - x2 * sin
+        y_new = x1 * sin + x2 * cos
+        
+        return torch.stack([x_new , y_new ], dim=-1).flatten(-2)
         
     def forward(self , x ):
         batch_size , seq_len , d_model = x.shape 
@@ -128,8 +138,14 @@ class MultiHeadAttention(nn.Module):
         k = self.W_k(x).view(batch_size, seq_len, self.n_heads, self.d_k).transpose(1, 2) # => (B, n_heads, T, d_k)
         v = self.W_v(x).view(batch_size, seq_len, self.n_heads, self.d_k).transpose(1, 2)
         
+        #=========RoPE===========
+        q = self.apply_rope(q , seq_len)
+        k = self.apply_rope(q , seq_len)
+        #==========================
+        
         scores = q @ k.transpose(-2, -1)
         scores = scores / self.d_k**0.5
+        
         
         # # =========ALiBi==========
         # # make all shapes equal by broacasting idea
@@ -139,6 +155,7 @@ class MultiHeadAttention(nn.Module):
         #                                                                                            #==>distance:          (T, T)
         #                                                                                            #==>result :    (1, 12, T, T)
         # #==========================
+        
         
         
         scores = scores.masked_fill(~self.mask[:seq_len, :seq_len], float("-inf"))
